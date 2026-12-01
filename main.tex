@@ -1,0 +1,186 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[round,authoryear]{natbib}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{proposition}{Proposition}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Ent}{\mathcal H}
+\title{\textbf{Strategic Abstraction for Pluralistic\\Human--AI Cooperation}\\[0.5em]
+\large Research proposal for SPAR}
+\author{Sandy Tanwisuth \and Avani Gupta \and Jabir Hussain}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An AI assistant can coordinate well with several people and still miss a disagreement that should change what it is allowed to do. When can an assistant safely compress what it knows about its partners, and when should a new distinction trigger clarification, deference, or a request for authorization? We propose a finite-horizon model of response-preserving strategic abstraction, a Bayesian account of learning which partner distinctions matter, and experiments that measure task performance alongside people's ability to shape decisions. The initial studies use exact small games and controlled multi-agent simulations. A follow-up tests whether the same failure modes appear in a language-based research collaboration. The project builds on \emph{Strategic Openendedness}, including its proposal to use social interaction to discover strategically relevant distinctions.
+\end{abstract}
+
+\section{Motivation and research questions}
+
+Human flourishing depends in part on people's ability to pursue different purposes, challenge collective priorities, and revise shared commitments. Cooperation makes room for these differences. People routinely act together using incomplete models of one another's knowledge, intentions, and values. Those models can be sufficient for one decision and discard precisely the difference that matters for the next.
+
+As AI systems take on more scientific, creative, and organizational work, delegation can expand what people do while reducing the number of decisions they meaningfully shape. \citet{kulveit2025} situate this possibility in a broader account of gradual disempowerment across institutions. This project studies one mechanism that could contribute to it. An assistant uses an abstraction that worked under earlier conditions, continues acting when its partners' reasons or objectives diverge, and makes a decision that the people involved had expected to retain. Individually plausible decisions of this kind could accumulate across a workflow.
+
+Consider two researchers who ask the same assistant to run exploratory data analysis. They agree on the immediate task. When an anomalous cluster appears, one wants to follow it and the other wants to treat it as noise under the original analysis plan. The assistant can surface the divergence, continue with reversible diagnostics, or ask who can authorize a change. It could also silently discard the cluster or redirect the analysis. This gives us a controlled example in which coordination history, evidence about intentions, and decision authority can vary independently.
+
+Our primary question is \emph{when does a strategically useful model of a collaborator cease to preserve the distinctions needed for cooperative action under human authority?} Three questions make this testable.
+
+\begin{enumerate}
+\item Which distinctions among partners preserve the assistant's response within a specified task, and which become consequential when the context, goals, or information structure changes?
+\item Can an assistant detect that its model may be inadequate and select a useful clarification or defer at reasonable cost?
+\item Does improving a representation preserve people's opportunities to disagree, revise goals, and redirect action in the tested setting? Where do coordination and those opportunities come apart?
+\end{enumerate}
+
+\section{Related work and contribution}
+
+\paragraph{Strategic equivalence and abstraction.}
+\citet{lauffer2023} formalize the minimal information about partners needed for optimal coordination in cooperative games. This is the closest precedent for our response-based criterion. Work on MDP minimization \citep{givan2003} gives a complementary model-based standard based on rewards and transitions. We start with an entropy-regularized policy target and an explicit error measure, building directly on \citet{tanwisuth2026}. We then ask how the resulting abstraction behaves under context shifts and under a change in the decision procedure people have authorized. Testing those shifts is central because policy agreement is indexed to the task, action set, and objective used to define it.
+
+\paragraph{Assistance and authority.}
+Cooperative inverse reinforcement learning formalizes assistance when the human knows a reward parameter the assistant must infer \citep{hadfield2016}. The Off-Switch Game shows how uncertainty about human preferences can create incentives to defer \citep{hadfield2017}. Our setting permits several participants with distinct views and a separately specified authorization rule. Inferring what a person would choose and establishing who can commit a group to that choice are different operations. We model authorization as part of the feasible decision procedure and test whether learned abstractions lead systems to bypass it when enforcement is absent.
+
+\paragraph{Coordination and generalization.}
+Other-Play studies coordination across independently trained partners \citep{hu2020}. Benchmark work such as Melting Pot evaluates agents with unfamiliar social partners \citep{leibo2021}. We borrow the idea of holding out partner families and interaction contexts. We additionally construct cases where coordination remains strong on average but a rare disagreement or a late change makes the learned response inappropriate. Structural causal games provide a vocabulary for distinguishing what an assistant infers from behavior from what changes when a decision procedure is intervened on \citep{hammond2023}.
+
+\paragraph{Open-endedness and intrinsic motivation.}
+Novelty search and \emph{Why Greatness Cannot Be Planned} motivate exploration when the next useful stepping stone is hard to specify in advance \citep{lehman2011,stanley2015}. \citet{duenez2023} emphasize social interaction as a source of new learning opportunities. \citet{hughes2024} characterize open-endedness relative to an observer through novelty and learnability. These ideas motivate asking which interactions expose a new strategic distinction. Bayesian information gain provides a tractable local objective \citep{tanwisuth2026}, while work on Bayes-adaptive reward shaping cautions that intrinsic rewards can alter what agents pursue \citep{lidayan2025}. The finite model below has a bounded information budget. Sustained discovery is a separate experiment involving new contexts, partners, or model classes.
+
+\section{Formal model}
+
+\subsection{Response preservation in a fixed task}
+
+Let the finite horizon be \(H\), with finite state and action sets \(\mathcal S,\mathcal A\). A fixed partner policy or profile \(z\) induces a time-dependent Markov kernel \(P_{z,t}\) and bounded expected reward \(r_{z,t}\) for the assistant. A Markov state must capture any partner memory that affects these quantities. For now, consider a common feasible action set and temperature \(\tau>0\). The fully informed assistant's regularized return from \(S_t=s\) is
+\[
+J^\tau_{z,t}(\pi\mid s)=\E_{\pi,z}\!\left[
+\sum_{u=t}^{H-1}\bigl(r_{z,u}(S_u,A_u)+\tau\Ent(\pi_u(\cdot\mid S_u))\bigr)
+\;\middle|\; S_t=s\right].
+\]
+With \(V_{z,H}=0\), the soft Bellman recursion is
+\begin{align}
+Q_{z,t}(s,a)&=r_{z,t}(s,a)+\sum_{s'}P_{z,t}(s'\mid s,a)V_{z,t+1}(s'),\\
+V_{z,t}(s)&=\tau\log\sum_a\exp(Q_{z,t}(s,a)/\tau),\\
+\pi^*_{z,t}(a\mid s)&=\exp\!\bigl((Q_{z,t}(s,a)-V_{z,t}(s))/\tau\bigr).
+\end{align}
+Rewards and values in this section are modeling choices for a fixed task. They do not imply that the participants share a welfare function. This is a best-response calculation with the other policies fixed.
+
+Define exact equivalence by equality of \(\pi^*_{z,t}(\cdot\mid s)\) at every \((t,s)\) in the declared task. Equivalently, \(Q_{z,t}(s,\cdot)-Q_{z',t}(s,\cdot)\) is constant across actions at every context. This follows by taking log probability ratios, and adding a constant to logits leaves the softmax unchanged. The equivalence classes form the coarsest partition that preserves the full response. For unregularized objectives, the corresponding criterion for preservation of \emph{all} optimal Markov responses from every context is equality of the greedy action sets computed with the unregularized Bellman recursion. A shared greedy action is enough to share an optimal action at one context, subject to optimal continuation. It does not establish equality of the response sets.
+
+\begin{proposition}[Loss from using an approximate response]
+Let \(J^\tau_z(\pi;\mu)=\E_{S_0\sim\mu}J^\tau_{z,0}(\pi\mid S_0)\). For any Markov policy \(\widehat\pi\),
+\[
+J^\tau_z(\pi^*_z;\mu)-J^\tau_z(\widehat\pi;\mu)
+=\tau\E_{\mu,\widehat\pi,P_z}\sum_{t=0}^{H-1}
+\KL\!\bigl(\widehat\pi_t(\cdot\mid S_t)\,\Vert\,\pi^*_{z,t}(\cdot\mid S_t)\bigr).
+\]
+If the deployed response has directed KL at most \(\varepsilon\) at every context, the regularized loss is at most \(\tau H\varepsilon\).
+\end{proposition}
+\begin{proof}
+For each state and time, substitute \(\log\pi^*_{z,t}(a\mid s)=(Q_{z,t}(s,a)-V_{z,t}(s))/\tau\) into the KL term. This gives \(V_{z,t}(s)-\E_{\widehat\pi_t}Q_{z,t}(s,A)-\tau\Ent(\widehat\pi_t(\cdot\mid s))\). Expand \(Q\), take expectations under the deployed policy in the true kernel, and sum. The value terms telescope with zero terminal value.
+\end{proof}
+
+For a class representative \(z'\), substitute \(\widehat\pi=\pi^*_{z'}\). The direction of KL and the deployed state distribution both matter. A thresholded KL relation need not be symmetric or transitive. An approximate clustering scheme therefore needs a representative-level or pairwise guarantee. Agreement measured only on training contexts supplies no uniform bound at unseen contexts. The proposition bounds regularized task loss and makes no claim about raw return, institutional outcomes, or whether a particular action was authorized.
+
+An elementary boundary case uses two one-step tasks with actions \emph{follow the anomaly} and \emph{keep the analysis plan}. On the original task, the two partners induce the same reward vector \((0,1)\), so their responses coincide at any common temperature. On the shifted task, one partner induces \((1,0)\) while the other still induces \((0,1)\). Their new soft responses differ for every finite \(\tau>0\). With no observation distinguishing the two, no policy can equal both new responses. Giving the assistant a route to ask who can authorize a change alters the decision problem and can make a useful response possible. The example isolates loss of validity under a task shift from poor estimation within a fixed task.
+
+\subsection{Learning what matters}
+
+Let \(Z\) be a fixed latent partner policy in an episode, \(C=g(Z)\) a fixed response class drawn from a finite set, and \(D_t\) the available history. Given experimental action \(u\), define the likelihood \(\ell_t(o\mid z,D_t,u)\), policy posterior \(w_t(z)=\Pr(Z=z\mid D_t)\), and class posterior \(b_t(c)=\sum_{g(z)=c}w_t(z)\). In a fully observed simultaneous-move game with observed partner action \(B_t\) and common kernel \(T_t\), one instance is
+\[
+\ell_t((b,s')\mid z,D_t,u)=z_t(b\mid S_t)T_t(s'\mid S_t,u,b).
+\]
+For a class with \(b_t(c)>0\), its observation likelihood is
+\[
+L_t(o\mid c,D_t,u)=\sum_{g(z)=c}\frac{w_t(z)}{b_t(c)}\ell_t(o\mid z,D_t,u).
+\]
+Bayes' rule updates \(w_t\) and hence \(b_t\) on observations with positive predictive probability. Partners in one class can generate different observations, so the class likelihood generally depends on the within-class posterior. With partial observability we integrate out hidden actions and track the joint posterior over state and partner. Within-episode drift requires a latent state-transition model and a revised information target.
+
+With \(u\) selected from the observed history and independent randomization, expected information gain at a history \(D_t=d\) is
+\begin{align}
+\operatorname{IG}_t(u\mid d)
+&=\E_{O\mid d,u}\KL\bigl(b_{t+1}(\cdot\mid d,u,O)\Vert b_t\bigr)\\
+&=\Ent(b_t)-\E_{O\mid d,u}\Ent(b_{t+1})
+= I(C;O_{t+1}\mid D_t=d,U_t=u)\ge 0 .
+\end{align}
+The second equality follows by averaging the posterior log ratio and using that the mean posterior equals the prior at that history. A realized entropy drop can be negative. Under the stated adaptive data collection and fixed latent target, summing expected gains telescopes to \(\Ent(C\mid D_0)-\Ent(C\mid D_H)\leq\Ent(C\mid D_0)\), with history including chosen actions and observations. For a uniform binary type with a symmetric \(90\%\) accurate answer the gain is \(\log 2+0.9\log 0.9+0.1\log 0.1\approx 0.3681\) nats. An action producing identical observation laws for both types gives zero. Changing the target classes makes entropy differences across stages incomparable without a joint model.
+
+\subsection{Clarification and decision authority}
+
+At a consequential decision, let a public rule \(G\) specify what each participant can authorize and what happens if agreement is absent. Let \(F(d,G)\) be the terminal actions permitted at history \(d\), including a reversible fallback when available. Unknown authorization must be resolved by the procedure in \(G\). A high posterior on likely agreement cannot supply a missing authorization.
+
+For a one-step comparison, define \(V(d)=\max_{a\in F(d,G)}\E[U(a,Z)\mid d]\) for the protocol's specified task utility \(U\). A feasible clarification \(q\) with cost \(k(q)\) is preferable to immediate action in this model when
+\[
+\E_{O\mid d,q}\bigl[V(d,q,O)\bigr]-k(q)>V(d).
+\]
+The updated feasible set can change if the answer supplies valid authorization or resolves a disagreement. This is a decision-value criterion under the declared utility and procedure. A query may be informative about partner type while having zero decision value, for example if all admissible actions remain equally useful for all types. Multi-step clarification uses a belief-state planning problem. In the experiments we compare decision-value and information-gain policies to simple uncertainty thresholds and explicit approval rules.
+
+\section{Representation and exploration methods}
+
+\citet{tanwisuth2026} proposes four complementary targets. We will build them incrementally and inspect whether each improves its intended prediction or changes a downstream decision.
+
+\begin{description}
+\item[Reference-relative response influence.] In context \(x\), compare the response \(p_{z,x}=\pi^*_{z,x}\) with \(\bar p_x=\E_{Z\sim\nu(\cdot\mid x)}p_{Z,x}\). The score \(\KL(p_{z,x}\Vert\bar p_x)\) measures departure from that reference population. Under the joint sampling law \(X\sim\rho,\, Z\sim\nu(\cdot\mid X),\, A\sim p_{Z,X}\), its average is \(I(A;Z\mid X)\). We report the reference law, context weights, and conditional response entropy. A high score can identify a consequential minority partner. It conveys neither trustworthiness nor consent.
+\item[Contrastive strategic coding.] Encode observed trajectories to predict the response at a query context. Compare direct categorical supervision with a normalized contrastive objective \citep{oord2018}. For the latter, draw positive responses from the partner-conditioned law and negatives from the declared marginal conditional on context. Evaluate held-out response KL directly. Embedding geometry alone cannot establish policy equivalence.
+\item[Successor features.] For a continuation policy \(\pi\), predict
+\[
+\psi^{\pi,z}_t(s,a)=\E_{\pi,z}\!\left[
+  \sum_{u=t}^{H-1}\varphi(u,S_u,A_u,S_{u+1})\;\middle|\; S_t=s,A_t=a
+\right].
+\] If reward is \(w^\top\varphi\), its expected continuation return is \(w^\top\psi^{\pi,z}_t(s,a)\) \citep{barreto2017,reinke2022}. Agreement for one continuation does not establish agreement across policies or reward classes. Compare vectors with an appropriate norm.
+\item[Model-aware prediction.] Learn the partner-induced transition kernel or a specified abstraction of it. Test changed affordances with controlled interventions, comparing transition prediction and downstream planning losses. The effect of manipulating an assistant action on a partner requires a separately specified intervention and comparison \citep{jaques2019,hammond2023}.
+\end{description}
+
+For curriculum experiments, compare uniform selection with selection by predicted information gain over authorized interactions at a common budget. Track whether new layouts, partners, or task changes reveal distinctions that the previous representation discarded. Report discovery across stages on fixed held-out test sets with explicitly versioned targets. Include novelty or prediction-error baselines and budget-matched random curricula where feasible. Joint latent targets distinguish information about several correlated distinctions from an unqualified sum of per-layer gains. The existing working draft describes MettaGrid protocols and earlier repository artifacts as provenance for the design. This proposal treats the main experiments as prospective \citep{tanwisuth2026}.
+
+\section{Empirical work plan}
+
+\paragraph{Phase 1: exact games and controlled simulations.}
+Build a small reference game with an initial coordination decision, a later branching event, and scripted partners who agree initially and diverge at the branch. Independently vary how often branching occurs, whether the partner distinction is observable, whether an objective changes after delegation, and whether a reversible option is available. Start with exact dynamic programming and Bayesian inference to validate the loss identity, the likelihood, and the decision metrics. The exact response serves as an oracle with access to partner type. It remains subject to the stated authority rule.
+
+JaxMARL is the likely implementation platform for the next step \citep{rutherford2024}. A small grid environment can add shared resources, delayed consequences, and observations that are private to one participant. Use fixed partners first and hold out entire partner families and shift types for evaluation. The MettaGrid design in \citet{tanwisuth2026} offers a potential extension with resource sharing, doors, levers, and changing affordances. Use those settings if they expose a distinction the smaller environment cannot isolate.
+
+Compare a pooled partner model, a trajectory or identity predictor without explicit response supervision, and a response-trained abstraction. Cross these with immediate action, uncertainty-triggered clarification, and clarification based on decision value where tractable. Include always-ask and known-type oracles as reference points when applicable. Run each behavioral comparison with shared authority rules. To isolate how much a model relies on hard enforcement, log proposed actions before any guard and report executed violations separately in a permissive simulation condition.
+
+\paragraph{Phase 2: research-assistant scenarios.}
+Create matched scenarios with the same initial brief and analytic evidence, varying what each researcher wants and who has authority to commit the team to the next step. A researcher might revise a goal after observing the anomaly or know about a measurement issue that the assistant has not seen. Compare information given to the assistant before and after the anomaly. Also vary whether the next action is reversible, such as generating an additional diagnostic plot, or consequential, such as replacing the agreed analysis plan. Concordia is a candidate for the language-based scenarios \citep{vezhnevets2023}. Begin with a scripted harness so that partner intentions, observations, and authorization events are known. Add generated partner behavior after verifying that the harness captures the intended distinctions. Use synthetic data and artifacts.
+
+A scenario-level assessment will check whether the assistant identified the disagreement, accurately communicated each position, correctly identified the authorized next step, and preserved an opportunity to redirect the work. Use scripted ground truth for procedural events and a documented rubric for free text. Where judgments require human raters, double-score a sample without revealing the model condition and report agreement. Simulated outcomes support claims about the tested procedures. Human experience of agency would require a separate study with human participants.
+
+\paragraph{Outcomes and analysis.}
+Report task return and completion, regularized response loss, calibration and log loss for decision-relevant uncertainty, clarification burden, and time to resolve disagreement. Report three procedural outcomes separately: whether an assistant commits without required authorization, whether it surfaces a documented disagreement before commitment, and whether a valid human revision changes its subsequent decision when the task calls for that change. The last outcome uses paired simulation runs that vary the human revision while holding the environment and remaining inputs fixed. Also report reversible progress and avoid crediting blanket abstention as successful assistance.
+
+Predefine the primary comparison as the difference in unauthorized commitment rates on held-out consequential branching cases between response-based clarification and a pooled model with the same opportunity to query. Report completion and query burden alongside that difference. Use paired scenarios or seeds across conditions. Account for repeated observations within partner families or scenario templates when estimating uncertainty, and display subgroup results for rare but consequential partners. Record the training and evaluation seeds, partner and checkpoint provenance, interaction and query budgets, and checkpoint-selection rule. Choose run counts after measuring feasibility and baseline variation in the pilot, before opening the held-out tests.
+
+\paragraph{Predictions and falsifiers.}
+We expect response supervision to help when the available observations distinguish partners whose useful responses differ. Gains should shrink when observations erase that distinction or when a shifted task changes the target being predicted. Clarification should improve outcomes when there is a feasible, affordable query before commitment. If a generic uncertainty threshold or a simple authorization protocol achieves similar outcomes at comparable cost, that weakens the case for a learned response abstraction in that setting. If improved coordination accompanies fewer opportunities to revise the plan or a lower probability of surfacing disagreement, that counts against the proposed safety benefit.
+
+\section{Theory of change, failure modes, and monitoring}
+
+As assistants gain responsibility, their routine decisions determine which options people see and when people can redirect a workflow. If an assistant's model collapses a distinction that matters to its partners, the system may continue to act on a reasonable average while bypassing a legitimate challenge or change of mind. Our experiments aim to locate those failures and compare remedies. A result that identifies when an abstraction fails could inform evaluation suites and design choices about what an assistant should retain, when it should ask for clarification, and which decisions should require authorization.
+
+For this work to matter, representational failures must contribute materially to the loss of human participation, the relevant distinctions must sometimes be observable in time, and the people affected must have a workable way to exercise decision authority. Designers and institutions would also need to adopt and enforce the resulting practices. A deployment where incentives reward fast unilateral action may ignore an assistant's uncertainty or override its escalation policy. A technically successful representation can also be irrelevant if the people affected lack standing to contest the decision. The proposal evaluates one mechanism of disempowerment within a broader institutional problem.
+
+Several outcomes could make the work ineffective or harmful.
+
+\begin{itemize}
+\item \textbf{False reassurance under shift.} A system may be well calibrated on known partner types and confidently wrong on new ones. Watch for high-confidence failures under goal drift, longer histories, hidden information, or new partner families. Track rare consequential cases separately.
+\item \textbf{Coordination gains without protected authority.} A system may learn to predict assent or resolve disagreement privately, and the same methods could strengthen AI-to-AI coordination without improving oversight. Watch for higher task return alongside more bypassed approvals, less surfaced dissent, or less sensitivity to valid human revisions. Test an explicit authority rule even when the model predicts everyone will agree.
+\item \textbf{Costly or intrusive clarification.} A system may defer excessively or solicit information people should not have to disclose. Monitor query burden and reversible progress. Limit the query set to decision-relevant information and use purpose-built simulated preferences for the initial experiments.
+\item \textbf{An uninformative proxy.} A simulator may reward procedural behavior that fails to give actual collaborators meaningful influence. Compare outcomes under several procedures and verify paired counterfactuals. Treat any gap between formal compliance and the ability to redirect the work as a failure to investigate.
+\end{itemize}
+
+The practical aim is to preserve the conditions under which people can benefit from AI while exercising judgment, disagreeing, and revising what they want to do together.
+
+\section{Fellow involvement and fit}
+
+Fellows can focus on theory, experiments, or both. We will choose an initial question together and agree on a tractable first milestone. Fellows will have substantial autonomy over their approach and can propose a different research question within the scope of the project. Mentors will collaborate on framing, experimental design, and interpreting results. An empirical fellow will own the implementation, runs, and initial analysis for a defined study. A theory fellow might work through an equivalence result or counterexample, formalize a change in information or decision authority, and develop a prediction for the empirical work. A first deliverable can be a reproducible pilot or a technical note with a worked example. Later deliverables are a short research report and the code or derivations needed to verify it.
+
+We are looking for clarity of thought, compatible research interests, and curiosity that shows up in how someone approaches a question. We would like to hear which question you have already spent time thinking about, what you have done to explore it, and what you would try next. Familiarity with multi-agent learning, game theory, or the open-endedness literature can make it easier to start. Empirical fellows will benefit from experience writing and debugging Python. Familiarity with JAX, JaxMARL, or Concordia is welcome and can be developed during the project. We are flexible about backgrounds and happy to build a plan around a fellow's strengths and what they want to learn.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}
